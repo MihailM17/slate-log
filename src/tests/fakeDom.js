@@ -16,13 +16,18 @@ export function fakeClassList() {
 }
 
 export function fakeEl() {
+  const props = new Map();
   const el = {
     textContent: "",
     innerHTML: "",
     value: "",
     checked: false,
     dataset: {},
-    style: {},
+    style: {
+      setProperty(k, v) { props.set(k, v); },
+      removeProperty(k) { props.delete(k); },
+      getPropertyValue(k) { return props.get(k) || ""; },
+    },
     classList: fakeClassList(),
     children: [],
     onclick: null,
@@ -55,6 +60,7 @@ export function installFakeDocument() {
   const byId = new Map();
   const created = [];
   const doc = {
+    documentElement: fakeEl(),
     getElementById: (id) => {
       if (!byId.has(id)) byId.set(id, fakeEl());
       return byId.get(id);

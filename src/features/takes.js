@@ -13,7 +13,13 @@ import { $, toast, sndClick, sndLog, sndDelete, confirmAsync } from "../ui.js";
 const activeScene = () => state.scenes.find((s) => s.id === state.activeId);
 
 let takeCam = "A";
+let takesFilter = "all";
 let timing = null, tickH = null;
+
+const TAKE_ICONS = {
+  edit: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  del: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+};
 let deps = {
   renderScenes() {},
   renderHead() {},
@@ -44,6 +50,7 @@ export async function loadTakes() {
   const last = [...state.takes].sort((a, b) => a.take_no - b.take_no).pop();
   $("take-camfile").value = S.autoBump && last?.cam_file ? bumpName(last.cam_file) : "";
   $("take-audiofile").value = S.autoBump && last?.audio_file ? bumpName(last.audio_file) : "";
+  if (takesFilter === "scene") renderTakes();
 }
 
 export async function loadAllTakes() {
@@ -62,17 +69,32 @@ export async function loadAllTakes() {
 
 function renderTakes() {
   const tb = $("takes-body"); tb.innerHTML = "";
-  const rows = [...state.allTakes];
+  let rows = [...state.allTakes];
+  if (takesFilter === "scene" && state.activeId != null) {
+    rows = rows.filter((t) => t.scene_id === state.activeId);
+  } else if (takesFilter === "good") {
+    rows = rows.filter((t) => t.rating === "Good");
+  }
   $("takes-count").textContent = `${rows.length} takes`;
+  if (!rows.length) {
+    const tr = document.createElement("tr");
+    tr.className = "empty-row";
+    const msg = state.allTakes.length
+      ? "No takes match this filter."
+      : "No takes logged yet — pick a rating and press Space or click Log take.";
+    tr.innerHTML = `<td colspan="15" class="empty-hint">${msg}</td>`;
+    tb.appendChild(tr);
+    return;
+  }
   rows.forEach((t) => {
     const tr = document.createElement("tr");
     const dot = rateDot(t.rating);
     const photoN = state.photoCounts[t.scene_id] || 0;
     const photoCell = photoN ? `<span title="${photoN} still(s) on this scene">${photoCountText(photoN)}</span>` : `<span class="dim">${photoCountText(0)}</span>`;
-    tr.innerHTML = `<td><b>${esc(t.scene_number)}</b> <span class="dim">${esc(t.scene_title) || ""}</span></td><td>${esc(t.setup_name) || ""}</td><td>${t.day ?? ""}</td><td>${pad(t.take_no)}</td><td>${esc(t.tc_in)}${t.duration_sec > 0 ? `<br><span class="dim">${Math.round(t.duration_sec * 10) / 10}s</span>` : ""}</td><td>${esc(t.cam)}</td><td>${esc(t.int_ext)}</td><td>${esc(t.lens)}</td><td class="mono">${esc(t.cam_file) || ""}</td><td class="mono">${esc(t.audio_file) || ""}</td>
+    tr.innerHTML = `<td><b>${esc(t.scene_number)}</b> <span class="dim">${esc(t.scene_title) || ""}</span></td><td>${esc(t.setup_name) || ""}</td><td class="mono">${t.day ?? ""}</td><td class="mono">${pad(t.take_no)}</td><td class="mono">${esc(t.tc_in)}${t.duration_sec > 0 ? `<br><span class="dim">${Math.round(t.duration_sec * 10) / 10}s</span>` : ""}</td><td>${esc(t.cam)}</td><td class="mono">${esc(t.int_ext)}</td><td class="mono">${esc(t.lens)}</td><td class="mono">${esc(t.cam_file) || ""}</td><td class="mono">${esc(t.audio_file) || ""}</td>
       <td><span class="pill ${t.rating}">${dot} ${esc(t.rating)}</span></td><td>${esc(t.tags) || ""}</td><td>${esc(t.note) || ""}</td>
       <td>${photoCell}</td>
-      <td class="rowbtns"><button class="mini-btn" data-act="edit" title="Edit take">✎</button><button class="del" title="Delete take">×</button></td>`;
+      <td class="rowbtns"><button class="mini-btn" data-act="edit" title="Edit take" aria-label="Edit take">${TAKE_ICONS.edit}</button><button class="del" title="Delete take" aria-label="Delete take">${TAKE_ICONS.del}</button></td>`;
     tr.querySelector('[data-act="edit"]').onclick = () => openEditTake(t);
     tr.querySelector(".del").onclick = async () => {
       if (!(await confirmAsync(`Delete take ${pad(t.take_no)} of scene ${t.scene_number}?`))) return;
@@ -238,7 +260,7 @@ const liveTC = (el) => {
 
 function syncCamBtn() {
   const b = $("btn-cam");
-  if (b) b.textContent = `${takeCam} ✎`;
+  if (b) b.innerHTML = `<span>${esc(takeCam)}</span>${TAKE_ICONS.edit}`;
 }
 
 // camera popup (rare change - kept out of the way on purpose)
@@ -386,4 +408,16 @@ export function initTakes(d) {
   $("btn-save-take").onclick = saveEditTake;
   $("take-tc").oninput = (e) => liveTC(e.target);
   $("e-tc").oninput = (e) => liveTC(e.target);
+  takesFilter = "all";
+  const tf = $("takes-filter");
+  if (tf) {
+    tf.querySelectorAll("button").forEach((b) => {
+      b.onclick = () => {
+        takesFilter = b.dataset.tfilter || "all";
+        tf.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+        renderTakes();
+        sndClick();
+      };
+    });
+  }
 }

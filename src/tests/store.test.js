@@ -25,6 +25,10 @@ describe("loadSettings", () => {
     assert.equal(S.sounds, true);
     assert.equal(S.confirmDelete, true);
     assert.equal(S.fillLocation, false);
+    assert.equal(S.layout, "compact");
+    assert.equal(S.designSystem, "slate");
+    assert.equal(S.theme, "dark");
+    assert.equal(S.accent, "");
     assert.equal(S.setPort, 17831);
     assert.deepEqual(S.shortcuts, DEFAULT_SHORTCUTS);
     assert.ok(Array.isArray(S.quickNotes) && S.quickNotes.length > 0);

@@ -6,8 +6,8 @@
   "identifier": "com.slatelog.app",
   "build": {
     "frontendDist": "../src",
-    "devUrl": "http://localhost:1421",
-    "beforeDevCommand": "python3 -m http.server 1421 --directory src",
+    "devUrl": "http://127.0.0.1:1421",
+    "beforeDevCommand": "python3 scripts/dev-server.py",
     "beforeBuildCommand": ""
   },
   "app": {
@@ -17,7 +17,7 @@
         "connect-src": "ipc: http://ipc.localhost",
         "font-src": "'self' asset: data:",
         "img-src": "'self' asset: data:",
-        "style-src": "'self' asset:"
+        "style-src": "'self' 'unsafe-inline' asset:"
       }
     },
     "windows": [

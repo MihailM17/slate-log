@@ -14,7 +14,7 @@ import { initPhotos, loadPhotos } from "./features/photos.js";
 import { initProjects, loadProjects, undoDelete } from "./features/projects.js";
 import { initProgress } from "./features/progress.js";
 import { initReport, exportExcel } from "./features/report.js";
-import { initSetMode, openSetMode, closeSetMode, pushSceneToServer } from "./features/setMode.js";
+import { initSetMode, openSetMode, hideSetMode, closeSetMode, resetSetToken, pushSceneToServer } from "./features/setMode.js";
 import { initScriptImport } from "./features/scriptImport.js";
 
 import { S, state, DEFAULT_SHORTCUTS } from "./store.js";
@@ -66,7 +66,7 @@ function closeTopModal() {
     const m = $(mid);
     if (m && !m.classList.contains("hidden")) {
       if (mid === "modal-confirm") { $("btn-confirm-cancel").click(); }
-      else if (mid === "modal-set") { closeSetMode(); }
+      else if (mid === "modal-set") { hideSetMode(); }
       else if (mid === "modal-lens") { $("btn-cancel-lens").click(); }
       else { m.classList.add("hidden"); }
       return true;
@@ -121,7 +121,7 @@ document.addEventListener("keydown", handleGlobalKey);
 setInterval(() => { $("tc-now").textContent = nowTC(); }, 1000);
 $("tc-now").textContent = nowTC();
 // Settings owns its subscription + boot update check (see initSettings).
-initSettings({ renderChips, syncLensSeg });
+initSettings({ renderChips, syncLensSeg, onResetSetToken: resetSetToken });
 initTakes({ renderScenes, renderHead, refreshStats, loadPhotos, reloadScenes: loadScenes });
 initScenes({ refreshStats, pushSceneToServer });
 initPhotos({ openSetMode });

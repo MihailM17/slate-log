@@ -21,12 +21,23 @@ export async function loadProjects() {
   renderHome();
 }
 
+const ICONS = {
+  edit: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  dup: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  exp: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8"/><path d="M8 17h8"/><path d="M10 9v10"/></svg>',
+  del: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+};
+
 function renderHome() {
   const q = (state.projectQuery || "").toLowerCase();
   const grid = $("project-grid"); grid.innerHTML = "";
   const rows = state.projects.filter((p) =>
     ((p.film_name || "") + " " + (p.director || "")).toLowerCase().includes(q));
   $("home-empty").classList.toggle("hidden", state.projects.length > 0);
+  if (state.projects.length > 0 && !rows.length) {
+    grid.innerHTML = `<div class="empty-hint grid-empty">No projects match “${esc(state.projectQuery)}”.</div>`;
+    return;
+  }
   rows.forEach((p) => {
     const rate = p.take_count ? Math.round((p.good_count || 0) * 100 / p.take_count) : 0;
     const crew = [p.director && `Dir. ${esc(p.director)}`, p.camera_op && `Cam op. ${esc(p.camera_op)}`].filter(Boolean).join(" · ");
@@ -38,13 +49,13 @@ function renderHome() {
       <h3>${esc(p.film_name) || "Untitled film"}</h3>
       ${crew ? `<div class="crew">${crew}</div>` : ""}
       ${loc ? `<div class="crew">${loc}</div>` : ""}
-      <div class="stats">Day ${p.shoot_day} · ${p.scene_count} scenes · ${p.take_count} takes · ${rate}% good</div>
+      <div class="stats mono">Day ${p.shoot_day} · ${p.scene_count} scenes · ${p.take_count} takes · ${rate}% good</div>
       <div class="row">
         <button class="btn primary" data-act="open">Open →</button>
-        <button class="btn ghost" data-act="edit" title="Edit project">✎</button>
-        <button class="btn ghost" data-act="dup" title="Duplicate project">⧉</button>
-        <button class="btn ghost" data-act="exp" title="Export to Excel">▦</button>
-        <button class="btn ghost" data-act="del" title="Delete project">×</button>
+        <button class="btn ghost icon-only" data-act="edit" title="Edit project" aria-label="Edit project">${ICONS.edit}</button>
+        <button class="btn ghost icon-only" data-act="dup" title="Duplicate project" aria-label="Duplicate project">${ICONS.dup}</button>
+        <button class="btn ghost icon-only" data-act="exp" title="Export to Excel" aria-label="Export to Excel">${ICONS.exp}</button>
+        <button class="btn ghost icon-only danger-icon" data-act="del" title="Delete project" aria-label="Delete project">${ICONS.del}</button>
       </div>`;
     if (p.poster) {
       api.projectPosterData(p.id)
@@ -52,7 +63,7 @@ function renderHome() {
         .catch(() => {});
     }
     d.onclick = async (e) => {
-      const act = e.target.dataset?.act || "open";
+      const act = e.target.closest?.("[data-act]")?.dataset?.act || e.target.dataset?.act || "open";
       if (act === "open") { await openProject(p.id); return; }
       e.stopPropagation();
       if (act === "edit") openEditProject(p);

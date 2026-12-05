@@ -63,11 +63,12 @@ export const exportPdf = (projectId, day) => invoke("export_pdf", { projectId, d
 export const exportEdl = (projectId) => invoke("export_edl", { projectId });
 
 // ---------- set mode (phone link) ----------
-export const setStart = (sceneId, port) => invoke("set_start", { sceneId, port });
+export const setStart = (sceneId, port, token) =>
+  invoke("set_start", token ? { sceneId, port, token } : { sceneId, port });
 export const setStop = () => invoke("set_stop");
 export const setServerScene = (sceneId) => invoke("set_scene", { sceneId });
 export const setInfo = () => invoke("set_info");
-export const setQr = () => invoke("set_qr");
+export const setQr = (ip) => invoke("set_qr", ip ? { ip } : {});
 
 // ---------- updates ----------
 export const appVersion = () => invoke("app_version");

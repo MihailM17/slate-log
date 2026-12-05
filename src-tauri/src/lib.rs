@@ -4,7 +4,7 @@ pub mod net;
 pub mod script;
 
 use db::{NewProject, NewScene, NewTake, Project, Scene, Setup, Take, TakeWithScene, UpdateTake};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 
 #[tauri::command]
 fn list_projects(app: AppHandle) -> Result<Vec<Project>, String> {
@@ -359,47 +359,108 @@ async fn import_screenplay_pdf(app: AppHandle) -> Result<serde_json::Value, Stri
     if bytes.len() > 50_000_000 {
         return Err("PDF is too large (50MB max)".into());
     }
-    let text = extract_script_text(&path, &bytes)?;
-    if text.trim().len() < 50 {
+    let path_bg = path.clone();
+    let (text, scenes, warnings) = tauri::async_runtime::spawn_blocking(move || {
+        extract_and_parse_script(&path_bg, &bytes)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    if text.trim().len() < 20 {
         return Err("No readable text found — scanned/image PDFs need OCR first, or paste the text below".into());
     }
-    let (scenes, warnings) = script::parse_screenplay(&text);
     if scenes.is_empty() {
         return Err("No scene headings found (looked for INT./EXT. slugs) — or paste the text below".into());
     }
     Ok(serde_json::json!({ "cancelled": false, "scenes": scenes, "warnings": warnings }))
 }
 
-/// PDF text the tolerant way: macOS Quartz (via textutil) reads the
-/// malformed files strict parsers reject; pdf-extract covers the rest;
-/// raw stream scraping is the last resort for broken xrefs.
-fn extract_script_text(path: &std::path::Path, bytes: &[u8]) -> Result<String, String> {
+#[cfg(target_os = "macos")]
+fn extract_pdf_macos_pdfkit(path: &std::path::Path) -> Option<String> {
+    const JXA: &str = r#"ObjC.import("Foundation");ObjC.import("PDFKit");function run(argv){var u=$.NSURL.fileURLWithPath(argv[0]);var d=$.PDFDocument.alloc.initWithURL(u);if(!d||d.isNil())return"";var out=[];var n=d.pageCount;for(var i=0;i<n;i++){var p=d.pageAtIndex(i);if(p&&!p.isNil()){var s=p.string;if(s&&!s.isNil())out.push(ObjC.unwrap(s));}}return out.join("\n");}"#;
+    let out = std::process::Command::new("/usr/bin/osascript")
+        .args(["-l", "JavaScript", "-e", JXA])
+        .arg(path)
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let t = String::from_utf8_lossy(&out.stdout).to_string();
+    if t.trim().is_empty() { None } else { Some(t) }
+}
+
+fn extract_pdf_pdftotext(path: &std::path::Path) -> Option<String> {
+    let out = std::process::Command::new("pdftotext")
+        .args(["-layout"])
+        .arg(path)
+        .arg("-")
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let t = String::from_utf8_lossy(&out.stdout).to_string();
+    if t.trim().is_empty() { None } else { Some(t) }
+}
+
+fn extract_pdf_rust(bytes: &[u8]) -> Option<String> {
+    let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        pdf_extract::extract_text_from_mem(bytes)
+    }));
+    match res {
+        Ok(Ok(t)) if !t.trim().is_empty() => Some(t),
+        _ => None,
+    }
+}
+
+/// Try PDF text extractors in order of fidelity and return the first one that
+/// yields real screenplay scenes (falling back to the best non-empty text).
+fn extract_and_parse_script(
+    path: &std::path::Path,
+    bytes: &[u8],
+) -> Result<(String, Vec<script::ParsedScene>, Vec<String>), String> {
+    let mut best: Option<(String, Vec<script::ParsedScene>, Vec<String>)> = None;
+
+    let mut consider = |candidate: Option<String>| -> bool {
+        let Some(t) = candidate else { return false };
+        if t.trim().len() < 20 || t.trim_start().starts_with("%PDF-") {
+            return false;
+        }
+        let (scenes, warnings) = script::parse_screenplay(&t);
+        let found = scenes.len();
+        let better = match &best {
+            None => true,
+            Some((_, bs, _)) => found > bs.len(),
+        };
+        if better {
+            best = Some((t, scenes, warnings));
+        }
+        found > 0
+    };
+
+    // 1. macOS native PDFKit (same engine as Preview.app — best Unicode/Cyrillic & layout)
     #[cfg(target_os = "macos")]
-    {
-        if let Ok(out) = std::process::Command::new("/usr/bin/textutil")
-            .args(["-convert", "txt", "-stdout", "-encoding", "UTF-8"])
-            .arg(path)
-            .output()
-        {
-            if out.status.success() {
-                let t = String::from_utf8_lossy(&out.stdout).to_string();
-                if t.trim().len() >= 50 {
-                    return Ok(t);
-                }
-            }
-        }
+    if consider(extract_pdf_macos_pdfkit(path)) {
+        return Ok(best.unwrap());
     }
-    if let Ok(t) = pdf_extract::extract_text_from_mem(bytes) {
-        if t.trim().len() >= 50 {
-            return Ok(t);
-        }
+
+    // 2. Poppler pdftotext if available (great cross-platform fallback on Linux/Windows/Mac)
+    if consider(extract_pdf_pdftotext(path)) {
+        return Ok(best.unwrap());
     }
-    // Last resort: inflate raw content streams even when the xref is broken.
+
+    // 3. Pure-Rust pdf-extract (panic-guarded)
+    if consider(extract_pdf_rust(bytes)) {
+        return Ok(best.unwrap());
+    }
+
+    // 4. Raw FlateDecode content stream scraper for broken xref tables
     let raw = script::extract_raw_text(bytes);
-    if raw.trim().len() >= 50 {
-        return Ok(raw);
-    }
-    Err("No readable text found — scanned/image PDFs need OCR first, or paste the text below".to_string())
+    consider(if raw.trim().is_empty() { None } else { Some(raw) });
+
+    best.ok_or_else(|| {
+        "No readable text found — scanned/image PDFs need OCR first, or paste the text below".to_string()
+    })
 }
 
 #[tauri::command]
@@ -479,6 +540,8 @@ async fn check_update(app: AppHandle) -> Result<serde_json::Value, String> {
 
 #[tauri::command]
 async fn install_update(app: AppHandle) -> Result<(), String> {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::Arc;
     use tauri_plugin_updater::UpdaterExt;
     let update = app
         .updater()
@@ -487,8 +550,36 @@ async fn install_update(app: AppHandle) -> Result<(), String> {
         .await
         .map_err(|e| e.to_string())?
         .ok_or("no update available")?;
+    let downloaded = Arc::new(AtomicU64::new(0));
+    let dl_cb = downloaded.clone();
+    let app_cb = app.clone();
+    let app_done = app.clone();
+    let _ = app.emit(
+        "update-progress",
+        serde_json::json!({ "downloaded": 0u64, "total": 0u64, "pct": 0u8, "done": false }),
+    );
     update
-        .download_and_install(|_, _| {}, || {})
+        .download_and_install(
+            move |chunk, total| {
+                let got = dl_cb.fetch_add(chunk as u64, Ordering::Relaxed) + chunk as u64;
+                let tot = total.unwrap_or(0);
+                let pct = if tot > 0 {
+                    ((got.saturating_mul(100)) / tot).min(100) as u8
+                } else {
+                    0
+                };
+                let _ = app_cb.emit(
+                    "update-progress",
+                    serde_json::json!({ "downloaded": got, "total": tot, "pct": pct, "done": false }),
+                );
+            },
+            move || {
+                let _ = app_done.emit(
+                    "update-progress",
+                    serde_json::json!({ "downloaded": 0u64, "total": 0u64, "pct": 100u8, "done": true }),
+                );
+            },
+        )
         .await
         .map_err(|e| e.to_string())?;
     app.restart();

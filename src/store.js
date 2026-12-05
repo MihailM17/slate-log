@@ -11,9 +11,10 @@ export const DEFAULT_QUICK = ["Clean take", "Boom in frame", "Focus soft", "Came
 export const DEFAULT_SHORTCUTS = { logTake: "Space", rateGood: "KeyG", rateMaybe: "KeyM", rateBad: "KeyB", nextScene: "ArrowDown", prevScene: "ArrowUp", newScene: "KeyN" };
 export const DEFAULT_SETTINGS = {
   sounds: true, confirmDelete: true, manualTC: false,
+  layout: "compact", designSystem: "slate", theme: "dark", accent: "",
   defaultRating: "Good", defaultLens: "35", defaultIntExt: "INT", defaultCam: "",
   quickNotes: [...DEFAULT_QUICK], exportGood: true, exportDays: true,
-  autoBump: true, setPort: 17831, checkStartup: true,
+  autoBump: true, setPort: 17831, setToken: "", checkStartup: true,
   fillLocation: false,
   shortcuts: { ...DEFAULT_SHORTCUTS },
 };

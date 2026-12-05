@@ -77,33 +77,104 @@ fn match_keyword<'a>(up: &'a str, words: &[&'a str]) -> Option<&'a str> {
     best
 }
 
-/// Leading production number (`14`, `14.`, `2A`, `144`) off any line.
+/// Leading production number (`14`, `14.`, `2A`, `2B`, `12C`, `144`, `3)`) off any line.
+fn is_scene_num(h: &str) -> bool {
+    !h.is_empty()
+        && h.len() <= 8
+        && h.chars().any(|c| c.is_ascii_digit())
+        && h.chars().all(|c| c.is_ascii_digit() || c.is_alphabetic())
+}
+
 fn strip_leading_number_text(t: &str) -> (String, &str) {
     if let Some(i) = t.find(char::is_whitespace) {
         let (head, tail) = t.split_at(i);
-        let h = head.trim_end_matches(['.', ')']);
-        if !h.is_empty() && h.chars().all(|c| c.is_ascii_digit() || c == 'A') {
+        let h = head.trim_end_matches(['.', ')', ':']);
+        if is_scene_num(h) {
             return (h.to_string(), tail.trim_start());
         }
     }
     (String::new(), t)
 }
 
+fn strip_trailing_number<'a>(s: &'a str, leading: &str) -> &'a str {
+    let trimmed = s.trim_end();
+    if let Some(pos) = trimmed.rfind(char::is_whitespace) {
+        let last = trimmed[pos..].trim().trim_end_matches(['.', ')']);
+        if (!leading.is_empty() && last.eq_ignore_ascii_case(leading)) || is_scene_num(last) {
+            let before = trimmed[..pos].trim_end();
+            if !before.is_empty() {
+                return before;
+            }
+        }
+    }
+    trimmed
+}
+
 fn daypart_of(time: &str) -> &'static str {
-    match time.trim().to_uppercase().as_str() {
-        "NIGHT" => "Night",
-        "DUSK" | "EVENING" | "SUNSET" | "MAGIC HOUR" => "Dusk",
-        "DAWN" | "SUNRISE" => "Dawn",
+    let mut t = time.trim().to_uppercase();
+    // Strip trailing parentheticals like `(CONT'D)` or `(CONTINUOUS)`
+    if let Some(i) = t.find('(') {
+        t = t[..i].trim().to_string();
+    }
+    // Strip any trailing duplicate scene number left on the daypart chunk
+    let clean = strip_trailing_number(&t, "");
+    match clean {
+        "NIGHT" | "LATE NIGHT" | "MIDNIGHT" | "НОЩ" | "КЪСНА НОЩ" | "ПОЛУНОЩ" => "Night",
+        "DUSK" | "EVENING" | "SUNSET" | "MAGIC HOUR" | "TWILIGHT" | "ВЕЧЕР" | "ПРИВЕЧЕР"
+        | "ЗДРАЧ" | "ЗАЛЕЗ" | "КЪСЕН СЛЕДОБЕД" => "Dusk",
+        "DAWN" | "SUNRISE" | "EARLY MORNING" | "ЗОРА" | "ИЗГРЕВ" | "РАНО СУТРИН" => "Dawn",
         _ => "Day",
     }
+}
+
+fn strip_slug_marker(rest: &str) -> Option<(&'static str, &str, Option<&'static str>)> {
+    // Check combined INT/EXT (and EXT/INT) variants first, allowing optional dots & spaces around `/`.
+    let combos: &[(&str, &str, Option<&str>)] = &[
+        ("INT. / EXT", "INT", Some("INT./EXT. treated as INT")),
+        ("INT./EXT", "INT", Some("INT./EXT. treated as INT")),
+        ("INT / EXT", "INT", Some("INT/EXT treated as INT")),
+        ("INT/EXT", "INT", Some("INT/EXT treated as INT")),
+        ("EXT. / INT", "EXT", Some("EXT./INT. treated as EXT")),
+        ("EXT./INT", "EXT", Some("EXT./INT. treated as EXT")),
+        ("EXT / INT", "EXT", Some("EXT/INT treated as EXT")),
+        ("EXT/INT", "EXT", Some("EXT/INT treated as EXT")),
+        ("ИНТ. / ЕКСТ", "INT", Some("ИНТ./ЕКСТ. treated as INT")),
+        ("ИНТ./ЕКСТ", "INT", Some("ИНТ./ЕКСТ. treated as INT")),
+        ("ИНТ / ЕКСТ", "INT", Some("ИНТ/ЕКСТ treated as INT")),
+        ("ИНТ/ЕКСТ", "INT", Some("ИНТ/ЕКСТ treated as INT")),
+        ("ЕКСТ. / ИНТ", "EXT", Some("ЕКСТ./ИНТ. treated as EXT")),
+        ("ЕКСТ./ИНТ", "EXT", Some("ЕКСТ./ИНТ. treated as EXT")),
+        ("I./E.", "INT", None),
+        ("I/E", "INT", None),
+        ("INT", "INT", None),
+        ("EXT", "EXT", None),
+        ("EST", "EXT", None),
+        ("ИНТ", "INT", None),
+        ("ЕКСТ", "EXT", None),
+        ("ВЪТРЕ", "INT", None),
+        ("ВЪН", "EXT", None),
+    ];
+    for &(prefix, ie, warn) in combos {
+        if let Some(after) = rest.strip_prefix(prefix) {
+            if after.is_empty() || after.starts_with(['.', ' ', '/', '-', ':']) {
+                return Some((ie, after, warn));
+            }
+        }
+    }
+    None
+}
+
+fn normalize_line(line: &str) -> String {
+    let replaced = line
+        .replace('\u{00a0}', " ")
+        .replace(['–', '—', '−'], "-");
+    replaced.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// Try one line. Returns None for anything that is not a slug.
 fn parse_line(line: &str) -> Option<(ParsedScene, Vec<String>)> {
     let mut warnings = Vec::new();
-    // Normalize dashes first (1:1 char swap, indices stay valid): scripts
-    // use hyphens, en dashes and em dashes interchangeably as separators.
-    let norm: String = line.trim().replace('–', "-").replace('—', "-");
+    let norm = normalize_line(line);
     let t = norm.as_str();
     if t.is_empty() {
         return None;
@@ -114,7 +185,7 @@ fn parse_line(line: &str) -> Option<(ParsedScene, Vec<String>)> {
         return None;
     }
     let up = t.to_uppercase();
-    // Optional leading production scene number: `14`, `14.`, `1)`, `2A`.
+    // Optional leading production scene number: `14`, `14.`, `1)`, `2A`, `2B`.
     let (number, rest) = strip_leading_number_text(&up);
     let mut rest = rest;
     // Transitions glued to the slug (`FADE IN: INT. ...`).
@@ -133,38 +204,24 @@ fn parse_line(line: &str) -> Option<(ParsedScene, Vec<String>)> {
             break;
         }
     }
-    // Marker with a hard boundary so INTENTION / INTERIOR can't match.
-    let (int_ext, after) = if let Some(r) = rest.strip_prefix("INT./EXT") {
-        warnings.push("INT./EXT. treated as INT".to_string());
-        ("INT", r)
-    } else if let Some(r) = rest.strip_prefix("INT/EXT") {
-        warnings.push("INT/EXT treated as INT".to_string());
-        ("INT", r)
-    } else if let Some(r) = rest.strip_prefix("INT") {
-        ("INT", r)
-    } else if let Some(r) = rest.strip_prefix("EXT") {
-        ("EXT", r)
-    } else if let Some(r) = rest.strip_prefix("EST") {
-        ("EXT", r)
-    } else if let Some(r) = rest.strip_prefix("I/E") {
-        ("INT", r)
-    } else {
-        return None;
-    };
-    if !(after.is_empty() || after.starts_with(['.', ' ', '/'])) {
-        return None;
+    let (int_ext, after, warn) = strip_slug_marker(rest)?;
+    if let Some(w) = warn {
+        warnings.push(w.to_string());
     }
-    let mut after = after.trim_start_matches(['.', ' ', '/']).trim();
+    let mut after = after.trim_start_matches(['.', ' ', '/', ':']).trim();
     if after.is_empty() {
         return None;
     }
     // `EXT. LONG SHOT - LOBBY` describes framing, not place.
-    if match_keyword(after, SHOT_KEYWORDS).is_some() {
-        let w = match_keyword(after, SHOT_KEYWORDS).unwrap();
+    if let Some(w) = match_keyword(after, SHOT_KEYWORDS) {
         after = after[w.len()..].trim_start_matches(['.', ' ', '-', '/']).trim();
         if after.is_empty() {
             return None;
         }
+    }
+    // Strip matching right-margin production scene number (`14 ... - NIGHT 14`).
+    if !number.is_empty() {
+        after = strip_trailing_number(after, &number);
     }
     // `LOCATION - TIME`: time is the last dash-separated chunk.
     let chunks: Vec<&str> = after.split(" - ").map(|s| s.trim()).filter(|s| !s.is_empty()).collect();
@@ -178,13 +235,21 @@ fn parse_line(line: &str) -> Option<(ParsedScene, Vec<String>)> {
     } else {
         (chunks[0].to_string(), "Day".to_string())
     };
-    // Recover original-cased text for the title. Location stays empty by
-    // default (opt-in via settings) so imports don't duplicate title->location.
+    // Recover original-cased text safely on UTF-8 char boundaries.
     let orig_loc = {
-        let idx = t.to_uppercase().find(&location).unwrap_or(0);
-        t[idx..(idx + location.len()).min(t.len())].trim().to_string()
+        let up_t = t.to_uppercase();
+        if let Some(idx) = up_t.find(&location) {
+            let end = (idx + location.len()).min(t.len());
+            if t.is_char_boundary(idx) && t.is_char_boundary(end) {
+                t[idx..end].trim().to_string()
+            } else {
+                location.clone()
+            }
+        } else {
+            location.clone()
+        }
     };
-    let title = if orig_loc.is_empty() { location.clone() } else { orig_loc.clone() };
+    let title = if orig_loc.is_empty() { location.clone() } else { orig_loc };
     Some((
         ParsedScene {
             number,
@@ -231,11 +296,21 @@ pub fn parse_screenplay(text: &str) -> (Vec<ParsedScene>, Vec<String>) {
             None => pending.push(name),
         }
     };
+    let mut pending_num: Option<String> = None;
     for line in text.lines() {
+        let trimmed = normalize_line(line);
+        let bare = trimmed.trim_end_matches(['.', ')', ':']);
+        if is_scene_num(bare) && !trimmed.contains(' ') {
+            pending_num = Some(bare.to_string());
+            continue;
+        }
         if let Some((mut s, w)) = parse_line(line) {
-            // Number bare slugs sequentially; numbered ones keep theirs.
             if s.number.is_empty() {
-                s.number = (scenes.len() + 1).to_string();
+                s.number = pending_num
+                    .take()
+                    .unwrap_or_else(|| (scenes.len() + 1).to_string());
+            } else {
+                pending_num = None;
             }
             scenes.push(s);
             for x in w {
@@ -243,8 +318,13 @@ pub fn parse_screenplay(text: &str) -> (Vec<ParsedScene>, Vec<String>) {
                     warnings.push(x);
                 }
             }
-        } else if let Some(name) = parse_shot_line(line) {
-            push_setup(&mut scenes, &mut pending, name);
+        } else {
+            if !trimmed.is_empty() {
+                pending_num = None;
+            }
+            if let Some(name) = parse_shot_line(line) {
+                push_setup(&mut scenes, &mut pending, name);
+            }
         }
     }
     if !pending.is_empty() {
@@ -608,5 +688,38 @@ mod tests {
         assert_eq!(scenes[1].number, "2");
         assert_eq!(scenes[1].int_ext, "EXT");
         assert_eq!(scenes[1].daypart, "Night");
+    }
+
+    #[test]
+    fn spaced_int_ext_cyrillic_and_trailing_numbers() {
+        let text = "\
+4. INT. / EXT. КОЛА – МОНТАЖ НА ПРЕВОЗИТЕ – СЛЕДОБЕД
+5. INT. / EXT. КОЛА ПРЕД БЛОКА – ПРИВЕЧЕР
+6. INT. ВХОД НА БЛОК 14 – ВЕЧЕР
+7. EXT. БЛОК 14, ВХОД А – НОЩ
+8B. ИНТ. МАЗЕ – ЗОРА 8B
+9C
+EXT. ГОРСКИ ПЪТ - NIGHT 9C
+";
+        let (scenes, _) = parse_screenplay(text);
+        assert_eq!(scenes.len(), 6);
+        assert_eq!(scenes[0].number, "4");
+        assert_eq!(scenes[0].int_ext, "INT");
+        assert_eq!(scenes[0].title, "КОЛА - МОНТАЖ НА ПРЕВОЗИТЕ");
+        assert_eq!(scenes[0].daypart, "Day");
+
+        assert_eq!(scenes[1].daypart, "Dusk");
+        assert_eq!(scenes[2].daypart, "Dusk");
+        assert_eq!(scenes[3].daypart, "Night");
+
+        assert_eq!(scenes[4].number, "8B");
+        assert_eq!(scenes[4].int_ext, "INT");
+        assert_eq!(scenes[4].title, "МАЗЕ");
+        assert_eq!(scenes[4].daypart, "Dawn");
+
+        assert_eq!(scenes[5].number, "9C");
+        assert_eq!(scenes[5].int_ext, "EXT");
+        assert_eq!(scenes[5].title, "ГОРСКИ ПЪТ");
+        assert_eq!(scenes[5].daypart, "Night");
     }
 }

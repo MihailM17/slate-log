@@ -1,7 +1,7 @@
 import { describe, it, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { state, _reloadSettings } from "../store.js";
-import { initSetMode, openSetMode, refreshSetScene, closeSetMode, pushSceneToServer } from "../features/setMode.js";
+import { S, state, _reloadSettings } from "../store.js";
+import { initSetMode, openSetMode, hideSetMode, refreshSetScene, closeSetMode, pushSceneToServer } from "../features/setMode.js";
 import { installFakeDocument } from "./fakeDom.js";
 
 function makeStorage(initial = {}) {
@@ -79,13 +79,27 @@ describe("openSetMode", () => {
     assert.equal(calls.filter((c) => c.cmd === "set_start").length, 0);
   });
 
-  it("starts the server and shows the code", async () => {
+  it("starts the server, persists token, shows live pill, and hides without stopping", async () => {
     state.activeProjectId = 1;
     state.activeId = 5;
+    globalThis.__TAURI__.core.invoke = async (cmd, args) => {
+      calls.push({ cmd, args });
+      if (cmd === "set_start") return { url: "http://x/?token=abc12345", token: "abc12345", port: 17831, ip: "192.168.1.5", ips: [{ name: "en0", ip: "192.168.1.5" }] };
+      if (cmd === "set_qr") return "<svg></svg>";
+      if (cmd === "set_info") return { running: true, scene_number: "3", scene_title: "Meadow" };
+      return {};
+    };
     await openSetMode();
     assert.deepEqual(calls.find((c) => c.cmd === "set_start").args, { sceneId: 5, port: 17831 });
-    assert.equal(el("set-url").textContent, "http://x/?token=t");
+    assert.equal(S.setToken, "abc12345");
+    assert.equal(el("set-url").textContent, "http://x/?token=abc12345");
     assert.equal(el("modal-set").classList.contains("hidden"), false);
+    assert.equal(el("set-live-pill").classList.contains("hidden"), false);
+    // Hiding the modal keeps the server running and keeps the topbar live pill visible
+    hideSetMode();
+    assert.equal(el("modal-set").classList.contains("hidden"), true);
+    assert.equal(el("set-live-pill").classList.contains("hidden"), false);
+    assert.equal(calls.filter((c) => c.cmd === "set_stop").length, 0);
   });
 });
 

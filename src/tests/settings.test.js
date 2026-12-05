@@ -62,6 +62,27 @@ describe("applySettingsToUI", () => {
     applySettingsToUI();
     assert.ok(lens > 0, "syncLensSeg ran");
   });
+
+  it("applies layout, design system, theme, and custom accent to documentElement", () => {
+    // Delegated clicks update store and documentElement live
+    doc.doc._byId.get("set-design-system").onclick({ target: { dataset: { v: "material3" } } });
+    doc.doc._byId.get("set-layout").onclick({ target: { dataset: { v: "classic" } } });
+    doc.doc._byId.get("set-theme").onclick({ target: { dataset: { v: "daylight" } } });
+    doc.doc._byId.get("set-accent-swatches").onclick({ target: { dataset: { accent: "#2f6bb8" } } });
+    const root = doc.doc.documentElement;
+    assert.equal(root.dataset.layout, "classic");
+    assert.equal(root.dataset.design, "material3");
+    assert.equal(root.dataset.theme, "daylight");
+    assert.equal(root.style.getPropertyValue("--rust"), "#2f6bb8");
+    assert.equal(root.style.getPropertyValue("--primary-fg"), "#ffffff");
+
+    // Light accent flips foreground ink to dark for readability; reset clears overrides
+    updateSettings({ accent: "#f2d04e" });
+    assert.equal(root.style.getPropertyValue("--primary-fg"), "#181512");
+    doc.doc._byId.get("btn-accent-reset").onclick();
+    assert.equal(S.accent, "");
+    assert.equal(root.style.getPropertyValue("--rust"), "");
+  });
 });
 
 describe("shortcut remap capture", () => {
@@ -119,6 +140,29 @@ describe("checkForUpdates", () => {
     try {
       await checkForUpdates(true);
       assert.equal(doc.doc._byId.get("update-status").textContent, "You're on the latest (v0.7.0).");
+    } finally {
+      delete globalThis.__TAURI__;
+    }
+  });
+
+  it("persists available update with release notes and banner across Settings re-open", async () => {
+    globalThis.__TAURI__ = {
+      core: {
+        invoke: async (cmd) => {
+          if (cmd === "check_update") return { available: true, version: "0.9.0", notes: "- Faster Set mode" };
+          if (cmd === "app_version") return "0.8.6";
+          throw new Error("unexpected " + cmd);
+        },
+      },
+    };
+    try {
+      await checkForUpdates(false);
+      assert.equal(doc.doc._byId.get("update-banner").classList.contains("hidden"), false);
+      assert.match(doc.doc._byId.get("update-banner-text").textContent, /0\.9\.0/);
+      // Re-opening Settings preserves the update notes instead of wiping them
+      doc.doc._byId.get("btn-settings").onclick();
+      assert.equal(doc.doc._byId.get("update-notes").textContent, "- Faster Set mode");
+      assert.equal(doc.doc._byId.get("tab-update-dot").classList.contains("hidden"), false);
     } finally {
       delete globalThis.__TAURI__;
     }

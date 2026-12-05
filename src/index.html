@@ -9,6 +9,13 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div id="update-banner" class="update-banner hidden" role="status">
+  <span id="update-banner-text">Update available</span>
+  <div class="update-banner-actions">
+    <button id="btn-banner-update" class="btn primary mini-action">View &amp; Install</button>
+    <button id="btn-banner-dismiss" class="mini-btn" title="Dismiss" aria-label="Dismiss update banner">×</button>
+  </div>
+</div>
 <div id="view-home" class="home">
   <header class="home-head">
     <div>
@@ -16,7 +23,8 @@
       <div class="sub">Pick a project to open</div>
     </div>
     <div class="home-actions">
-      <input id="project-search" class="filter home-search" placeholder="Search projects..." autocomplete="off">
+      <input id="project-search" class="filter home-search" placeholder="Search projects..." autocomplete="off" aria-label="Search projects">
+      <button id="btn-home-settings" class="btn ghost iconbtn" title="App settings"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Settings</button>
       <button id="btn-home-new" class="btn primary">+ New project</button>
     </div>
   </header>
@@ -29,17 +37,17 @@
 </div>
 <div id="view-app" class="app hidden">
   <aside class="sidebar">
-    <button id="btn-home" class="btn ghost home-back" title="Back to all projects">← Projects</button>
+    <button id="btn-home" class="btn ghost iconbtn home-back" title="Back to all projects"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg> Projects</button>
     <div class="brand"><span class="slate">SLATE</span> <span class="log">LOG</span></div>
     <div class="sub">Scene &amp; take tracker</div>
-    <div class="scenes-head"><span>Scenes</span><span id="scene-count">0</span></div>
-    <button id="btn-progress" class="btn ghost" style="width:100%;margin-bottom:10px" title="Wrap progress board">▦ Wrap progress</button>
-    <input id="filter" class="filter" placeholder="Filter scenes..." autocomplete="off">
+    <div class="scenes-head"><span>Scenes</span><span id="scene-count" class="mono">0</span></div>
+    <button id="btn-progress" class="btn ghost iconbtn side-progress-btn" title="Wrap progress board"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> Wrap progress</button>
+    <input id="filter" class="filter" placeholder="Filter scenes..." autocomplete="off" aria-label="Filter scenes">
     <div id="scene-list" class="scene-list"></div>
-    <div class="side-foot"><span id="stat-total">0 takes</span><span id="stat-rate">0% good</span></div>
+    <div class="side-foot"><span id="stat-total">0 takes</span><span id="stat-rate" class="mono">0% good</span></div>
     <div class="side-tools">
-      <button id="btn-settings" class="mini-btn" title="App settings">⚙ Settings</button>
-      <button id="btn-photos" class="mini-btn" title="Open this project's photo folder"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> Photos</button>
+      <button id="btn-settings" class="mini-btn iconbtn" title="App settings"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Settings</button>
+      <button id="btn-photos" class="mini-btn iconbtn" title="Open this project's photo folder"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> Photos</button>
     </div>
     <div id="sidebar-resize" title="Drag to resize scenes panel"></div>
   </aside>
@@ -49,12 +57,13 @@
     <header class="topbar">
       <div>
         <h1><span id="proj-name">-</span></h1>
-        <p class="proj-sub"><span class="day-stepper"><button id="day-prev" class="mini-btn" title="Previous shoot day">◀</button><b id="day-label">Day 1</b><button id="day-next" class="mini-btn" title="Next shoot day">▶</button></span><span id="proj-sub">-</span></p>
+        <p class="proj-sub"><span class="day-stepper"><button id="day-prev" class="mini-btn" title="Previous shoot day" aria-label="Previous shoot day"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><b id="day-label" class="mono">Day 1</b><button id="day-next" class="mini-btn" title="Next shoot day" aria-label="Next shoot day"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></span><span id="proj-sub">-</span></p>
         <p class="proj-crew" id="proj-crew">-</p>
       </div>
       <div class="top-actions">
-        <button id="btn-import" class="btn ghost" title="Import scenes from CSV">⤓ Import</button>
-        <button id="btn-script" class="btn ghost" title="Import scenes from a screenplay PDF">⤓ Script</button>
+        <button id="set-live-pill" class="btn ghost iconbtn set-live-pill hidden" title="Set mode is running — click to view QR or stop"><span class="live-dot" aria-hidden="true"></span>Set mode live</button>
+        <button id="btn-import" class="btn ghost iconbtn" title="Import scenes from CSV"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Import</button>
+        <button id="btn-script" class="btn ghost iconbtn" title="Import scenes from a screenplay PDF"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> Script</button>
         <button id="btn-new-scene" class="btn primary">+ New scene</button>
       </div>
     </header>
@@ -63,48 +72,73 @@
 
     <section id="photos" class="photos"></section>
 
-    <section class="card">
-      <div class="card-head"><strong>Log this take</strong><span class="tc">TC in&nbsp; <b id="tc-now">--:--:--</b><input id="take-tc" class="tc-input hidden" maxlength="8" placeholder="HH:MM:SS" title="Manual timecode - enable in settings"></span></div>
+    <section class="card log-card">
+      <div class="card-head">
+        <strong>Log this take</strong>
+        <span class="tc">TC in&nbsp;<b id="tc-now" class="mono">--:--:--</b><input id="take-tc" class="tc-input mono hidden" maxlength="8" placeholder="HH:MM:SS" title="Manual timecode - enable in settings"></span>
+      </div>
       <div class="take-row">
         <div class="take-num"><span>NEXT TAKE</span><b id="take-no">01</b></div>
         <div class="seg rating" id="seg-rating">
-          <button data-v="Bad" title="Bad = unusable, do not use in edit">Bad</button>
-          <button data-v="Maybe" title="Maybe = backup, keep for review">Maybe</button>
-          <button data-v="Good" class="on" title="Good = best take, use in edit">Good</button>
+          <button data-v="Bad" title="Bad = unusable, do not use in edit"><span class="r-dot" aria-hidden="true"></span>Bad</button>
+          <button data-v="Maybe" title="Maybe = backup, keep for review"><span class="r-dot" aria-hidden="true"></span>Maybe</button>
+          <button data-v="Good" class="on" title="Good = best take, use in edit"><span class="r-dot" aria-hidden="true"></span>Good</button>
         </div>
       </div>
-      <div class="legend-row"><span class="quick-label">Setup (this take)</span><button id="btn-add-setup" class="mini-btn" title="Add a setup to this scene">+ New setup</button></div>
-      <div id="setup-chips" class="chips"></div>
-      <div class="grid2-take">
-        <label class="fld">Take notes<textarea id="note" rows="2" placeholder="What happened in this take..."></textarea></label>
-        <div><div class="quick-label">INT / EXT (this take)</div><div class="seg" id="seg-take-intext"><button data-v="INT" class="on">INT</button><button data-v="EXT">EXT</button></div></div>
+      <div class="log-grid">
+        <div class="log-col-notes">
+          <div class="legend-row"><span class="quick-label">Setup</span><button id="btn-add-setup" class="mini-btn" title="Add a setup to this scene">+ New setup</button></div>
+          <div id="setup-chips" class="chips"></div>
+          <label class="fld note-fld">Take notes<textarea id="note" rows="2" placeholder="What happened in this take..."></textarea></label>
+          <div class="quick-label">Quick notes</div>
+          <div id="chips" class="chips"></div>
+        </div>
+        <div class="log-col-tech">
+          <div class="tech-row">
+            <div><div class="quick-label">Camera</div><button id="btn-cam" class="btn ghost" title="Change camera for this take">A</button></div>
+            <div><div class="quick-label">INT / EXT</div><div class="seg" id="seg-take-intext"><button data-v="INT" class="on">INT</button><button data-v="EXT">EXT</button></div></div>
+          </div>
+          <div>
+            <div class="quick-label">Lens (mm)</div>
+            <div class="seg mono" id="seg-lens"><button data-v="24">24</button><button data-v="35">35</button><button data-v="50">50</button><button data-v="85">85</button><button data-v="__custom" id="lens-custom" title="Custom lens">+</button></div>
+          </div>
+          <div class="grid2 file-grid">
+            <label class="fld">Camera file<input id="take-camfile" class="mono" placeholder="A001C004…" autocomplete="off"></label>
+            <label class="fld">Audio file<input id="take-audiofile" class="mono" placeholder="240901_T01…" autocomplete="off"></label>
+          </div>
+        </div>
       </div>
-      <div class="quick-label">Quick notes - tap to add</div>
-      <div id="chips" class="chips"></div>
-      <div class="opt2">
-        <div><div class="quick-label">Camera</div><button id="btn-cam" class="btn ghost" title="Change camera for this take">A</button></div>
-        <div><div class="quick-label">Lens</div><div class="seg" id="seg-lens"><button data-v="24">24</button><button data-v="35">35</button><button data-v="50">50</button><button data-v="85">85</button><button data-v="__custom" id="lens-custom" title="Custom lens">+</button></div></div>
+      <div class="log-footer">
+        <div class="timer-row">
+          <button id="btn-timer" class="btn ghost" title="Time this take with a stopwatch">⏱ Start timer</button>
+          <b id="take-timer" class="mono">00:00</b>
+        </div>
+        <button id="btn-log" class="btn primary big">Log take</button>
       </div>
-      <div class="grid2">
-        <label class="fld">Camera file<input id="take-camfile" placeholder="A001C004…" autocomplete="off"></label>
-        <label class="fld">Audio file<input id="take-audiofile" placeholder="240901_T01…" autocomplete="off"></label>
-      </div>
-      <div class="timer-row">
-        <button id="btn-timer" class="btn ghost" title="Time this take with a stopwatch">⏱ Start timer</button>
-        <b id="take-timer">00:00</b>
-      </div>
-      <button id="btn-log" class="btn primary big">Log take</button>
-      <div class="keys-hint" id="keys-hint">Space log · G good · M maybe · B bad · ↑/↓ scene</div>
+      <div class="keys-hint mono" id="keys-hint">Space log · G good · M maybe · B bad · ↑/↓ scene</div>
     </section>
 
-    <section class="logged-head"><strong>Logged so far</strong><span id="takes-count"></span><span class="logged-spacer"></span><button id="btn-report" class="btn ghost" title="Daily report (print / PDF)">⎙ Report</button><button id="btn-edl" class="btn ghost" title="Good-selects timeline for Resolve / Premiere / Avid">EDL selects</button><button id="btn-export" class="btn ghost">▦ Export to Excel</button></section>
+    <section class="logged-head">
+      <div class="logged-title"><strong>Logged so far</strong><span id="takes-count" class="mono"></span></div>
+      <div class="seg compact" id="takes-filter" role="group" aria-label="Filter takes">
+        <button data-tfilter="all" class="on">All</button>
+        <button data-tfilter="scene">This scene</button>
+        <button data-tfilter="good">Good</button>
+      </div>
+      <span class="logged-spacer"></span>
+      <div class="logged-actions">
+        <button id="btn-report" class="btn ghost iconbtn" title="Daily report (print / PDF)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Report</button>
+        <button id="btn-edl" class="btn ghost iconbtn" title="Good-selects timeline for Resolve / Premiere / Avid"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16"/><path d="M17 4v16"/><path d="M2 12h20"/></svg> EDL selects</button>
+        <button id="btn-export" class="btn ghost iconbtn"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8"/><path d="M8 17h8"/><path d="M10 9v10"/></svg> Export Excel</button>
+      </div>
+    </section>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Scene</th><th>Setup</th><th>Day</th><th>Take</th><th>TC in</th><th>Cam</th><th>INT/EXT</th><th>Lens</th><th>Camera file</th><th>Audio file</th><th>Rating</th><th>Quick notes</th><th>Description</th><th>Photos</th><th></th></tr></thead>
         <tbody id="takes-body"></tbody>
       </table>
     </div>
-    <p class="foot-note">○ Bad = no good - ◐ Maybe = hold for review - ● Good = use in edit.</p>
+    <p class="foot-note"><span class="fn-item"><span class="fn-dot Bad"></span>Bad = no good</span><span class="fn-item"><span class="fn-dot Maybe"></span>Maybe = hold for review</span><span class="fn-item"><span class="fn-dot Good"></span>Good = use in edit</span></p>
     </div>
   </main>
 </div>
@@ -162,11 +196,11 @@
 
 <div id="view-report" class="report hidden">
   <div class="report-bar no-print">
-    <button id="btn-report-back" class="btn ghost">← Back</button>
+    <button id="btn-report-back" class="btn ghost iconbtn"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg> Back</button>
     <strong>Daily report</strong>
     <label class="daypick">Day <input id="report-day" type="number" min="1" value="1"></label>
     <button id="btn-pdf" class="btn ghost" title="Save this day as a PDF file">Save PDF</button>
-    <button id="btn-print" class="btn primary">⎙ Print / PDF</button>
+    <button id="btn-print" class="btn primary iconbtn"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Print / PDF</button>
   </div>
   <div id="report-body" class="sheet"></div>
 </div>
@@ -267,49 +301,153 @@
 </div>
 
 <div id="modal-settings" class="modal hidden">
-  <div class="modal-card">
-    <h2>App settings</h2>
-    <div class="set-tabs" id="set-tabs">
-      <button data-tab="general" class="on">General</button>
-      <button data-tab="defaults">Defaults</button>
-      <button data-tab="media">Media &amp; Export</button>
-      <button data-tab="system">System</button>
+  <div class="modal-card settings-card">
+    <div class="settings-head">
+      <h2>App settings</h2>
+      <span id="app-version-label" class="mono dim"></span>
     </div>
-    <div class="set-pane" data-pane="general">
-      <div class="set-sec">Behaviour</div>
-      <label class="check"><input type="checkbox" id="set-sound"> Play sounds</label>
-      <label class="check"><input type="checkbox" id="set-confirm"> Confirm before deleting scenes/takes (projects always confirm)</label>
-      <label class="check"><input type="checkbox" id="set-manual-tc"> Enter timecode manually per take</label>
-      <div class="set-sec">Keyboard shortcuts</div>
-      <div class="rowbtns"><button id="btn-open-shortcuts" class="btn ghost">Keyboard shortcuts…</button></div>
-    </div>
-    <div class="set-pane hidden" data-pane="defaults">
-      <div class="set-sec">Defaults for new takes &amp; scenes</div>
-      <div class="grid2">
-        <label>Default rating<select id="set-def-rating"><option>Good</option><option>Maybe</option><option>Bad</option></select></label>
-        <label>Default lens<input id="set-def-lens" placeholder="35"></label>
-        <label>Default INT/EXT<select id="set-def-intext"><option>INT</option><option>EXT</option></select></label>
-        <label>Default camera<input id="set-def-cam" placeholder="A"></label>
+    <div class="settings-shell">
+      <div class="set-tabs" id="set-tabs" role="tablist">
+        <button type="button" data-tab="general" class="on">General</button>
+        <button type="button" data-tab="appearance">Appearance</button>
+        <button type="button" data-tab="shortcuts">Shortcuts</button>
+        <button type="button" data-tab="defaults">Defaults</button>
+        <button type="button" data-tab="media">Media &amp; Export</button>
+        <button type="button" data-tab="setmode">Set Mode</button>
+        <button type="button" data-tab="system">Updates<span id="tab-update-dot" class="update-dot hidden" aria-hidden="true"></span></button>
       </div>
-      <div class="set-sec">Quick notes (one per line)</div>
-      <label><textarea id="set-quick" rows="4"></textarea></label>
-    </div>
-    <div class="set-pane hidden" data-pane="media">
-      <div class="set-sec">Media filenames</div>
-      <label class="check"><input type="checkbox" id="set-autobump"> Suggest next filename (C0004 → C0005)</label>
-      <div class="set-sec">Screenplay import</div>
-      <label class="check"><input type="checkbox" id="set-fill-location"> Fill location from scene title (off by default)</label>
-      <div class="set-sec">Excel export</div>
-      <label class="check"><input type="checkbox" id="set-exp-good"> Include Good Selects sheet</label>
-      <label class="check"><input type="checkbox" id="set-exp-days"> Include Days stats sheet</label>
-    </div>
-    <div class="set-pane hidden" data-pane="system">
-      <div class="set-sec">Set mode (phone link)</div>
-      <label>Preferred port<input id="set-port" type="number" min="1024" max="65535" value="17831"></label>
-      <div class="set-sec">Updates</div>
-      <label class="check"><input type="checkbox" id="set-check-startup"> Check for updates on launch</label>
-      <div class="rowbtns"><button id="btn-check-updates" class="btn ghost">Check for updates</button></div>
-      <p class="tiny" id="update-status"></p>
+      <div class="set-body">
+        <div class="set-pane" data-pane="general">
+          <div class="set-sec">Behaviour</div>
+          <label class="set-row">
+            <span><strong>Play sounds</strong><small>Subtle audio ticks when logging Good, Maybe, or Bad takes.</small></span>
+            <input type="checkbox" id="set-sound">
+          </label>
+          <label class="set-row">
+            <span><strong>Confirm deletions</strong><small>Ask before deleting scenes or takes (projects always double-confirm).</small></span>
+            <input type="checkbox" id="set-confirm">
+          </label>
+          <label class="set-row">
+            <span><strong>Manual timecode</strong><small>Type TC in per take instead of using live wall-clock time.</small></span>
+            <input type="checkbox" id="set-manual-tc">
+          </label>
+          <div class="set-sec">Shortcuts</div>
+          <div class="rowbtns"><button type="button" id="btn-open-shortcuts" class="btn ghost">Customize keyboard shortcuts →</button></div>
+        </div>
+
+        <div class="set-pane hidden" data-pane="appearance">
+          <div class="set-sec">Design system</div>
+          <div class="seg" id="set-design-system">
+            <button type="button" data-v="slate" class="on">Slate</button>
+            <button type="button" data-v="material3">Material 3</button>
+          </div>
+          <p class="tiny set-hint">Slate is the compact cinema-slate look; Material 3 switches to pill controls, tonal surfaces, and M3 elevation.</p>
+          <div class="set-sec">Take logger layout</div>
+          <div class="seg" id="set-layout">
+            <button type="button" data-v="compact" class="on">Compact (new)</button>
+            <button type="button" data-v="classic">Classic (old)</button>
+          </div>
+          <p class="tiny set-hint">Compact puts notes and camera settings side-by-side so recent takes stay visible. Classic restores the original stacked layout and full-width Log take bar.</p>
+          <div class="set-sec">Color theme</div>
+          <div class="seg" id="set-theme">
+            <button type="button" data-v="dark" class="on">Carbon</button>
+            <button type="button" data-v="daylight">Daylight</button>
+            <button type="button" data-v="midnight">Midnight</button>
+            <button type="button" data-v="oled">OLED</button>
+          </div>
+          <div class="set-sec">Accent color</div>
+          <div class="accent-row">
+            <div class="swatch-row" id="set-accent-swatches">
+              <button type="button" class="swatch swatch-auto" data-accent="" title="Theme default accent">Auto</button>
+              <button type="button" class="swatch" data-accent="#b03f2e" title="Slate Rust" aria-label="Slate Rust"></button>
+              <button type="button" class="swatch" data-accent="#b87d1a" title="Cinema Amber" aria-label="Cinema Amber"></button>
+              <button type="button" class="swatch" data-accent="#2f6bb8" title="Signal Blue" aria-label="Signal Blue"></button>
+              <button type="button" class="swatch" data-accent="#3a7d4c" title="Select Green" aria-label="Select Green"></button>
+              <button type="button" class="swatch" data-accent="#6750a4" title="Material Violet" aria-label="Material Violet"></button>
+              <button type="button" class="swatch" data-accent="#b53352" title="Crimson" aria-label="Crimson"></button>
+            </div>
+            <label class="accent-picker" title="Pick a custom accent color">
+              <input type="color" id="set-accent" value="#b03f2e" aria-label="Custom accent color">
+              <span>Custom</span>
+            </label>
+            <button type="button" id="btn-accent-reset" class="mini-btn" title="Reset accent to theme default">Reset</button>
+          </div>
+        </div>
+
+        <div class="set-pane hidden" data-pane="shortcuts">
+          <div class="set-sec">Keyboard shortcuts</div>
+          <p class="tiny set-hint">Click any key below, then press the replacement. Esc cancels. Ctrl/Cmd+Z undoes the last scene or project deletion.</p>
+          <div id="shortcut-rows" class="shortcut-list"></div>
+          <div class="rowbtns" style="margin-top:10px"><button type="button" id="btn-shortcut-reset" class="btn ghost">Reset shortcuts</button></div>
+        </div>
+
+        <div class="set-pane hidden" data-pane="defaults">
+          <div class="set-sec">Defaults for new takes &amp; scenes</div>
+          <div class="grid2">
+            <label>Default rating<select id="set-def-rating"><option>Good</option><option>Maybe</option><option>Bad</option></select></label>
+            <label>Default lens<input id="set-def-lens" placeholder="35"></label>
+            <label>Default INT/EXT<select id="set-def-intext"><option>INT</option><option>EXT</option></select></label>
+            <label>Default camera<input id="set-def-cam" placeholder="A"></label>
+          </div>
+          <div class="set-sec">Quick notes (one per line)</div>
+          <label><textarea id="set-quick" rows="5"></textarea></label>
+        </div>
+
+        <div class="set-pane hidden" data-pane="media">
+          <div class="set-sec">Media filenames</div>
+          <label class="set-row">
+            <span><strong>Auto-increment filenames</strong><small>Suggest the next roll/clip number after each take (C0004 → C0005).</small></span>
+            <input type="checkbox" id="set-autobump">
+          </label>
+          <div class="set-sec">Screenplay import</div>
+          <label class="set-row">
+            <span><strong>Fill location from scene title</strong><small>Populate the Location field automatically when parsing a PDF script.</small></span>
+            <input type="checkbox" id="set-fill-location">
+          </label>
+          <div class="set-sec">Excel export</div>
+          <label class="set-row">
+            <span><strong>Include Good Selects sheet</strong><small>Add a filtered tab containing only Good takes.</small></span>
+            <input type="checkbox" id="set-exp-good">
+          </label>
+          <label class="set-row">
+            <span><strong>Include Days stats sheet</strong><small>Add per-shoot-day summary counts and wrap rates.</small></span>
+            <input type="checkbox" id="set-exp-days">
+          </label>
+        </div>
+
+        <div class="set-pane hidden" data-pane="setmode">
+          <div class="set-sec">Phone link (Set Mode)</div>
+          <label>Preferred LAN port<input id="set-port" type="number" min="1024" max="65535" value="17831"></label>
+          <p class="tiny set-hint">Your phone pairing token stays saved so crew can bookmark or Add to Home Screen once per shoot without rescanning every session.</p>
+          <div class="rowbtns" style="margin-top:10px">
+            <button type="button" id="btn-reset-set-token" class="btn ghost">Reset pairing QR / revoke phones</button>
+          </div>
+          <p class="tiny set-hint" style="margin-top:12px"><b>No router on location?</b> Turn on Personal Hotspot on a crew phone and connect your laptop to it — Set Mode works completely offline with zero cell signal.</p>
+        </div>
+
+        <div class="set-pane hidden" data-pane="system">
+          <div class="set-sec">Automatic updates</div>
+          <label class="set-row">
+            <span><strong>Check for updates on launch</strong><small>Quietly checks GitHub Releases 5 seconds after opening Slate Log.</small></span>
+            <input type="checkbox" id="set-check-startup">
+          </label>
+          <div class="update-card">
+            <div class="update-card-top">
+              <div>
+                <strong id="update-headline">Ready to check</strong>
+                <div class="tiny" id="update-checked">Not checked yet this session</div>
+              </div>
+              <button type="button" id="btn-check-updates" class="btn ghost">Check now</button>
+            </div>
+            <div id="update-status" class="update-status"></div>
+            <pre id="update-notes" class="update-notes hidden"></pre>
+            <div id="update-progress" class="update-progress hidden">
+              <div class="prog-bar"><div class="prog-fill" id="update-progress-fill"></div></div>
+              <div class="tiny mono" id="update-progress-pct">0%</div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
     <div class="modal-actions">
       <button id="btn-defaults" class="btn ghost" title="Reset all settings to defaults">Restore defaults</button>
@@ -319,11 +457,9 @@
 </div>
 
 <div id="modal-shortcuts" class="modal hidden">
-  <div class="modal-card small" style="width:380px">
+  <div class="modal-card small">
     <h2>Keyboard shortcuts</h2>
-    <p class="tiny">Click a key, then press the replacement. Esc cancels. Ctrl/Cmd+Z undoes the last scene or project deletion.</p>
-    <div id="shortcut-rows"></div>
-    <div class="rowbtns" style="margin-top:10px"><button id="btn-shortcut-reset" class="btn ghost">Reset shortcuts</button></div>
+    <p class="tiny">Manage shortcuts in App settings → Shortcuts.</p>
     <div class="modal-actions">
       <button id="btn-close-shortcuts" class="btn primary">Done</button>
     </div>
@@ -343,14 +479,25 @@
 </div>
 
 <div id="modal-set" class="modal hidden">
-  <div class="modal-card">
-    <h2>Set mode</h2>
-    <p class="tiny">Phones on this WiFi scan the code - stills and quick takes land here live. Server stops when you close this.</p>
-    <div id="set-qr" style="text-align:center"></div>
-    <p class="mono" id="set-url" style="word-break:break-all"></p>
-    <p>Phone is logging to: <b id="set-scene">-</b></p>
-    <div class="modal-actions">
-      <button id="btn-close-set" class="btn primary">Stop &amp; Close</button>
+  <div class="modal-card set-modal-card">
+    <div class="set-modal-head">
+      <h2>Set mode</h2>
+      <span class="live-badge"><span class="live-dot" aria-hidden="true"></span>Running</span>
+    </div>
+    <p class="tiny">Scan once on set WiFi — crew can add the page to their Home Screen and push stills or quick takes live. Hiding this dialog keeps Set mode running in the background.</p>
+    <div id="set-qr" class="set-qr-box"></div>
+    <div class="set-url-row">
+      <span class="mono" id="set-url"></span>
+      <button type="button" id="btn-copy-set-url" class="mini-btn" title="Copy link">Copy</button>
+    </div>
+    <label id="set-ip-row" class="hidden">Network interface<select id="set-ip"></select></label>
+    <p class="set-scene-line">Phone is logging to: <b id="set-scene">-</b></p>
+    <p class="tiny">No WiFi router on location? Connect this laptop to a phone's Personal Hotspot.</p>
+    <div class="modal-actions set-modal-actions">
+      <button type="button" id="btn-set-reset-token" class="btn ghost" title="Generate a fresh QR code and disconnect previous phones">New QR</button>
+      <span class="logged-spacer"></span>
+      <button type="button" id="btn-close-set" class="btn ghost danger-text">Stop server</button>
+      <button type="button" id="btn-hide-set" class="btn primary">Keep running &amp; Hide</button>
     </div>
   </div>
 </div>
@@ -366,7 +513,7 @@
   </div>
 </div>
 
-<div id="toast" class="toast hidden"></div>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

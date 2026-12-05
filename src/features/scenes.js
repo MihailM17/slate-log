@@ -69,13 +69,21 @@ export function scrollActiveSceneIntoView() {
   if (el && typeof el.scrollIntoView === "function") el.scrollIntoView({ block: "nearest" });
 }
 
+const SCENE_ICONS = {
+  edit: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  del: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+  cam: '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-1px;margin-right:2px"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+};
+
 export function renderScenes() {
   const q = state.filter.toLowerCase();
   const list = $("scene-list"); list.innerHTML = "";
   const rows = state.scenes.filter((s) => (s.number + " " + s.title).toLowerCase().includes(q));
   $("scene-count").textContent = state.scenes.length;
   if (!rows.length) {
-    list.innerHTML = `<div class="empty-hint">No scenes yet.<br>Click + New scene.</div>`;
+    list.innerHTML = state.scenes.length
+      ? `<div class="empty-hint">No scenes match “${esc(state.filter)}”.</div>`
+      : `<div class="empty-hint">No scenes yet.<br>Click + New scene or import a script.</div>`;
     return;
   }
   rows.forEach((s) => {
@@ -83,10 +91,10 @@ export function renderScenes() {
     d.className = "scene" + (s.id === state.activeId ? " active" : "");
     const st = s.status || "Not shot";
     const photoN = state.photoCounts[s.id] || 0;
-    d.innerHTML = `<span class="scene-dot ${st}" title="${esc(st)}"></span><span class="num">${esc(s.number)}</span><div><div class="t">${esc(s.title) || "(untitled)"}</div><div class="m"><span class="badge">${esc(s.int_ext)}</span><span>${esc(s.daypart)} · Day ${s.day ?? 1} · ${s.take_count ?? 0} takes${photoN ? ` · 📷 ${photoN}` : ""}${s.location ? " · " + esc(s.location) : ""}${st !== "Not shot" ? " · " + esc(st) : ""}</span></div></div>
-      <div class="row-actions"><button class="mini-btn" data-act="edit" title="Edit scene">✎</button><button class="mini-btn danger" data-act="del" title="Delete scene + its takes">×</button></div>`;
+    d.innerHTML = `<span class="scene-dot ${st}" title="${esc(st)}"></span><span class="num">${esc(s.number)}</span><div><div class="t">${esc(s.title) || "(untitled)"}</div><div class="m"><span class="badge mono">${esc(s.int_ext)}</span><span>${esc(s.daypart)} · Day ${s.day ?? 1} · ${s.take_count ?? 0} takes${photoN ? ` · ${SCENE_ICONS.cam}${photoN}` : ""}${s.location ? " · " + esc(s.location) : ""}${st !== "Not shot" ? " · " + esc(st) : ""}</span></div></div>
+      <div class="row-actions"><button class="mini-btn" data-act="edit" title="Edit scene" aria-label="Edit scene">${SCENE_ICONS.edit}</button><button class="mini-btn danger" data-act="del" title="Delete scene + its takes" aria-label="Delete scene">${SCENE_ICONS.del}</button></div>`;
     d.onclick = async (e) => {
-      const act = e.target.dataset?.act;
+      const act = e.target.closest?.("[data-act]")?.dataset?.act || e.target.dataset?.act;
       if (act === "del") { e.stopPropagation(); await deleteScene(s); return; }
       if (act === "edit") { e.stopPropagation(); openEditScene(s); return; }
       state.activeId = s.id; await loadTakes(); renderScenes(); renderHead(); deps.pushSceneToServer();
@@ -142,7 +150,7 @@ export function renderHead() {
   const s = active();
   if (!s) { $("scene-head").innerHTML = `<p class="empty-hint">Select or create a scene to start logging.</p>`; return; }
   const p = activeProject();
-  $("scene-head").innerHTML = `<h2><span class="n">${esc(s.number)}</span>${esc(s.int_ext)}. ${esc(s.title || "").toUpperCase()} - ${esc(s.daypart).toUpperCase()}<button class="scene-edit-btn" id="btn-edit-scene">✎ Edit</button><button class="status-btn ${esc(s.status || "Not shot").replace(" ", "")}" id="btn-status" title="Tap to cycle shoot status">${esc(s.status || "Not shot")}</button></h2>
+  $("scene-head").innerHTML = `<h2><span class="n">${esc(s.number)}</span>${esc(s.int_ext)}. ${esc(s.title || "").toUpperCase()} - ${esc(s.daypart).toUpperCase()}<button class="scene-edit-btn iconbtn" id="btn-edit-scene">${SCENE_ICONS.edit} Edit</button><button class="status-btn ${esc(s.status || "Not shot").replace(" ", "")}" id="btn-status" title="Tap to cycle shoot status">${esc(s.status || "Not shot")}</button></h2>
     <div class="meta plain"><span>Day ${s.day ?? "–"}</span>${s.location ? `<span>${esc(s.location)}</span>` : ""}<span>${state.takes.length} takes logged</span><span>Camera ${esc(s.camera_default) || "-"}</span></div>
     <p class="desc">${esc(s.description) || ""}</p>`;
   $("take-no").textContent = pad(state.takeNo);
