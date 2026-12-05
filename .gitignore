@@ -16,6 +16,8 @@ src-tauri/gen/
 Thumbs.db
 .vscode/
 .idea/
+__pycache__/
+*.pyc
 
 # Logs
 *.log
